@@ -1,0 +1,31 @@
+# Personal videos and big generated data never go into git.
+captures/
+work/
+*.mp4
+*.MOV
+*.mov
+*.splat
+*.ply
+node_modules/
+# Build output and caches
+build/
+.gradle/
+.kotlin/
+__pycache__/
+.pytest_cache/
+.hypothesis/
+*.pyc
+# LaTeX build files
+*.aux
+*.log
+*.out
+*.synctex.gz
+# Old work kept on disk but out of the project
+archive/
+# Scratch, local agent state, and packaged hand-ins
+_tmp_*
+.ua/
+.claude/
+submission/
+*.pptx
+*.pdf

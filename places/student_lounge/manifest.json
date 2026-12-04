@@ -1,0 +1,211 @@
+{
+ "place": "student_lounge",
+ "title": "Student lounge - five visits, Nov 18 to Dec 1 (S26 Ultra)",
+ "target_fps": 5,
+ "poses": "sfm",
+ "splat_steps": 30000,
+ "captures": [
+  {
+   "id": "v1",
+   "when": "2026-11-18T17:08",
+   "video": "../../captures/room_A.mp4",
+   "focal": 0.4969,
+   "note": "walk 1, 4K, ultra-wide lens",
+   "objects": [
+    "person at notice board desk",
+    "dark outside",
+    "safety jackets",
+    "wet floor sign",
+    "blue column",
+    "vending machine",
+    "notice board",
+    "coat rack"
+   ]
+  },
+  {
+   "id": "v2",
+   "when": "2026-11-18T17:19",
+   "video": "../../captures/room_B.mp4",
+   "focal": 0.8568,
+   "note": "walk 2, 4K, the 1.0x lens",
+   "objects": [
+    "person at notice board desk",
+    "dark outside",
+    "safety jackets",
+    "wet floor sign",
+    "blue column",
+    "vending machine",
+    "notice board",
+    "coat rack"
+   ]
+  },
+  {
+   "id": "v3",
+   "when": "2026-11-18T21:20",
+   "video": "../../captures/room_C.mp4",
+   "focal": 0.4969,
+   "note": "walk 3, 1080p, ultra-wide lens",
+   "objects": [
+    "dark outside",
+    "safety jackets",
+    "wet floor sign",
+    "blue column",
+    "vending machine",
+    "notice board",
+    "coat rack"
+   ]
+  },
+  {
+   "id": "v4",
+   "when": "2026-11-24T12:48",
+   "note": "four walks in three minutes: around the walls and between the tables, each with the 1.0x and the 0.6x lens",
+   "videos": [
+    {
+     "id": "main_walls",
+     "video": "../../captures/room_D_main_walls.mp4",
+     "focal": 0.8776
+    },
+    {
+     "id": "main_tables",
+     "video": "../../captures/room_D_main_tables.mp4",
+     "focal": 0.8776
+    },
+    {
+     "id": "wide_walls",
+     "video": "../../captures/room_D_wide_walls.mp4",
+     "focal": 0.4896
+    },
+    {
+     "id": "wide_tables",
+     "video": "../../captures/room_D_wide_tables.mp4",
+     "focal": 0.4896
+    }
+   ],
+   "objects": [
+    "daylight outside",
+    "people at tables",
+    "blue column",
+    "vending machine",
+    "notice board",
+    "coat rack"
+   ]
+  },
+  {
+   "id": "v5",
+   "when": "2026-12-01T16:22",
+   "video": "../../captures/room_E_scout.mp4",
+   "focal": 0.6882,
+   "note": "one Room Scout walk, main lens only (770 pictures turned into a portrait video, 10 per second)",
+   "objects": [
+    "daylight outside",
+    "people at tables",
+    "safety jackets",
+    "wet floor sign",
+    "blue column",
+    "vending machine",
+    "notice board",
+    "coat rack"
+   ]
+  }
+ ],
+ "clips": [
+  {
+   "id": "round_table",
+   "capture": "v1",
+   "start": 71,
+   "end": 76,
+   "title": "Someone at the round table by the windows",
+   "tags": [
+    "person",
+    "round table",
+    "windows"
+   ]
+  },
+  {
+   "id": "desk_walkby",
+   "capture": "v2",
+   "start": 43,
+   "end": 51,
+   "title": "Walking past the notice-board desk",
+   "tags": [
+    "person",
+    "studying",
+    "desk",
+    "notice board"
+   ]
+  },
+  {
+   "id": "lounge_night",
+   "capture": "v3",
+   "start": 0,
+   "end": 6,
+   "title": "The lounge at night",
+   "tags": [
+    "night",
+    "windows"
+   ]
+  },
+  {
+   "id": "studying_still",
+   "capture": "v2",
+   "video": "../../captures/person_still.mp4",
+   "title": "Studying at the notice-board desk (17:28)",
+   "tags": [
+    "person",
+    "studying",
+    "laptop",
+    "desk"
+   ]
+  },
+  {
+   "id": "studying_360",
+   "capture": "v2",
+   "video": "../../captures/person_360.mp4",
+   "title": "Walking around the desk while studying (17:28)",
+   "tags": [
+    "person",
+    "studying",
+    "laptop",
+    "desk"
+   ]
+  },
+  {
+   "id": "kitchen_corner",
+   "capture": "v4",
+   "walk": "main_walls",
+   "start": 21,
+   "end": 30,
+   "title": "Kitchen corner: microwave, vending machine and sink",
+   "tags": [
+    "kitchen",
+    "microwave",
+    "vending machine"
+   ]
+  },
+  {
+   "id": "window_side",
+   "capture": "v4",
+   "walk": "main_walls",
+   "start": 41,
+   "end": 51,
+   "title": "Along the big windows by day",
+   "tags": [
+    "windows",
+    "daylight",
+    "green chair"
+   ]
+  },
+  {
+   "id": "through_tables",
+   "capture": "v4",
+   "walk": "wide_tables",
+   "start": 0,
+   "end": 8,
+   "title": "Walking in between the tables",
+   "tags": [
+    "tables",
+    "chairs"
+   ]
+  }
+ ]
+}

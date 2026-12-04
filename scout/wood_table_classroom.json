@@ -1,0 +1,8 @@
+{
+  "place": "wood_table_classroom",
+  "title": "Classroom with wood tables - Room Scout recording (both lenses)",
+  "when": "2026-11-30T08:09",
+  "note": "one walk with the Room Scout app: main and ultra-wide lens together, positions measured by the phone",
+  "objects": ["wood_tables", "white_chairs", "orange_chair", "windows", "window_blinds", "projector", "whiteboard", "standing_fan", "digital_clock", "ceiling_beams", "door"],
+  "steps": 30000
+}

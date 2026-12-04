@@ -1,0 +1,8 @@
+{
+  "place": "lounge_scout",
+  "title": "Student lounge - Room Scout recording (both lenses)",
+  "when": "2026-11-24T16:23",
+  "note": "one walk with the Room Scout app: main and ultra-wide lens together, positions measured by the phone",
+  "objects": ["notice_board", "refrigerator", "microwave", "sink", "blue_column", "slanted_column", "round_tables", "bar_stools", "recycling_bins", "wall_clock", "curved_sofa"],
+  "steps": 30000
+}

@@ -1,0 +1,23 @@
+{
+  "place": "bedroom2",
+  "title": "Second bedroom - SceneDiff sample (2 visits)",
+  "target_fps": 10,
+  "captures": [
+    {"id": "v1", "date": "2026-10-12", "video": "../../captures/samples/bedroom2/bedroom_18.MOV",
+     "note": "visit 1, filmed from the door towards the window (demo date: SceneDiff videos have no dates)",
+     "objects": ["unmade bed", "plush toys", "white drawers"]},
+    {"id": "v2", "date": "2026-10-26", "video": "../../captures/samples/bedroom2/bedroom_19.MOV",
+     "note": "visit 2, filmed from the bed towards the closet and door (demo date)",
+     "objects": ["made bed", "plush toys", "white drawers"]}
+  ],
+  "clips": [
+    {"id": "suitcases", "capture": "v1", "start": 0.0, "end": 3.0, "title": "Open suitcases on the floor by the window",
+     "tags": ["suitcase", "window", "floor lamp"]},
+    {"id": "unmade_bed", "capture": "v1", "start": 5.5, "end": 9.5, "title": "Bed left unmade",
+     "tags": ["unmade bed", "duvet"]},
+    {"id": "made_bed", "capture": "v2", "start": 0.0, "end": 4.5, "title": "Bed made, plush toys on the nightstand",
+     "tags": ["made bed", "plush toys", "nightstand"]},
+    {"id": "door_drawers", "capture": "v2", "start": 7.5, "end": 12.0, "title": "Drawers and bin by the open door",
+     "tags": ["white drawers", "door", "hallway"]}
+  ]
+}

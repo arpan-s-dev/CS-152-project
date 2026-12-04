@@ -1,0 +1,26 @@
+{
+  "place": "whole_bedroom",
+  "title": "Whole bedroom - ARKitScenes room 469272 (3 full scans)",
+  "target_fps": 4,
+  "captures": [
+    {"id": "v1", "when": "2021-03-02T09:08", "video": "../../captures/samples/whole_bedroom/47332885.mov",
+     "note": "scan 1 of 3, one loop past every wall (iPad Pro, 1920x1440); the three scans were made minutes apart",
+     "objects": ["bed", "desk with monitor", "bookshelf", "wardrobe", "window"]},
+    {"id": "v2", "when": "2021-03-02T09:09", "video": "../../captures/samples/whole_bedroom/47332886.mov",
+     "note": "scan 2 of 3",
+     "objects": ["bed", "desk with monitor", "bookshelf", "wardrobe", "window"]},
+    {"id": "v3", "when": "2021-03-02T09:10", "video": "../../captures/samples/whole_bedroom/47332890.mov",
+     "note": "scan 3 of 3, the longest (109 s)",
+     "objects": ["bed", "desk with monitor", "bookshelf", "wardrobe", "window"]}
+  ],
+  "clips": [
+    {"id": "desk_window", "capture": "v1", "start": 28.0, "end": 34.0, "title": "Desk with the monitor under the window",
+     "tags": ["desk with monitor", "window", "bed"]},
+    {"id": "shelf_wardrobe", "capture": "v1", "start": 38.0, "end": 46.0, "title": "Bookshelf and the mirrored wardrobe",
+     "tags": ["bookshelf", "wardrobe"]},
+    {"id": "coats_wall", "capture": "v2", "start": 35.0, "end": 41.0, "title": "Coats hanging on the wall by the bed",
+     "tags": ["coats", "bed"]},
+    {"id": "desk_closeup", "capture": "v3", "start": 64.0, "end": 72.0, "title": "A close look at the desk and computer",
+     "tags": ["desk with monitor", "window"]}
+  ]
+}

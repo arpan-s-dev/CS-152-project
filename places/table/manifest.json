@@ -1,0 +1,26 @@
+{
+  "place": "table",
+  "title": "Office desk - SceneDiff sample (4 visits)",
+  "target_fps": 10,
+  "captures": [
+    {"id": "v1", "date": "2026-09-07", "video": "../../captures/samples/table/table_1.MOV",
+     "note": "visit 1 (demo date: SceneDiff videos have no dates)",
+     "objects": ["monitor", "wipes", "headphones", "water bottle", "coke can"]},
+    {"id": "v2", "date": "2026-09-21", "video": "../../captures/samples/table/table_2.MOV",
+     "note": "visit 2 (demo date)", "objects": ["monitor", "wipes", "water bottle", "coke can"]},
+    {"id": "v3", "date": "2026-10-05", "video": "../../captures/samples/table/table_3.MOV",
+     "note": "visit 3 (demo date)", "objects": ["monitor", "wipes", "laptop", "mouse"]},
+    {"id": "v4", "date": "2026-10-19", "video": "../../captures/samples/table/table_4.MOV",
+     "note": "visit 4 (demo date)", "objects": ["monitor", "wipes", "laptop", "paper towels", "snack bag"]}
+  ],
+  "clips": [
+    {"id": "headphones_cans", "capture": "v1", "start": 3.5, "end": 7.5, "title": "Headphones next to two Coke cans",
+     "tags": ["headphones", "coke can", "water bottle"]},
+    {"id": "one_can_left", "capture": "v2", "start": 0.5, "end": 4.0, "title": "One Coke can left, headphones gone",
+     "tags": ["coke can", "water bottle"]},
+    {"id": "laptop_mouse", "capture": "v3", "start": 3.0, "end": 6.5, "title": "A laptop and mouse on the desk",
+     "tags": ["laptop", "mouse", "work"]},
+    {"id": "snack_break", "capture": "v4", "start": 1.5, "end": 7.0, "title": "Paper towels and a snack bag appear",
+     "tags": ["paper towels", "snack bag", "laptop"]}
+  ]
+}

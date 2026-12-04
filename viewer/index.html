@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Back in Memories</title>
+  <link rel="stylesheet" href="/node_modules/@fontsource-variable/inter/index.css">
+  <link rel="stylesheet" href="/node_modules/@fontsource-variable/jetbrains-mono/index.css">
+  <link rel="stylesheet" href="/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "/node_modules/three/build/three.module.js",
+      "three/addons/": "/node_modules/three/examples/jsm/",
+      "@sparkjsdev/spark": "/node_modules/@sparkjsdev/spark/dist/spark.module.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <canvas id="c" aria-label="3D view of the place"></canvas>
+
+  <div class="hud" id="left">
+    <header id="masthead">
+      <a id="all-places" class="mono" href="/">all places</a>
+      <h1 id="title">Back in Memories.</h1>
+      <p class="mono dim" id="subtitle"></p>
+    </header>
+
+    <div id="notice" role="status" hidden>
+      <p><strong>Still building.</strong> This is the quick preview: coloured points placed by the fast model.</p>
+      <p class="mono dim small">The photo-real version appears here by itself when training finishes.</p>
+    </div>
+
+    <div id="demo" hidden aria-live="polite">
+      <p class="mono" id="demo-step"></p>
+      <p id="demo-text"></p>
+      <button id="demo-stop" class="mono">stop demo</button>
+    </div>
+
+    <section id="visit" aria-label="This visit">
+      <h2 class="mono"><span class="tick-mark"></span>this visit</h2>
+      <dl class="mono" id="facts"></dl>
+    </section>
+  </div>
+
+  <aside class="hud" id="side">
+    <h2 class="mono dim">visits</h2>
+    <ol id="visits"></ol>
+    <h2 class="mono dim">ask the memory</h2>
+    <button type="button" id="changes" class="mono">what changed</button>
+    <form id="search" role="search">
+      <input id="q" class="mono" type="search" autocomplete="off" spellcheck="false"
+             placeholder="what changed between v1 and v4?">
+    </form>
+    <p class="mono dim small" id="message"></p>
+    <ul id="results" class="mono"></ul>
+  </aside>
+
+  <div class="hud" id="clip-label" hidden>
+    <p id="clip-title"></p>
+    <p class="mono dim small" id="clip-meta"></p>
+  </div>
+
+  <div class="hud" id="hint" hidden>
+    <span id="hint-text"></span>
+    <button id="snap" class="mono">go to a filmed view</button>
+  </div>
+  <div class="hud mono" id="loading">loading…</div>
+
+  <footer class="hud" id="timebar">
+    <div id="when">
+      <p id="count"><span id="count-n">0</span><span class="mono dim" id="count-label">frames placed</span></p>
+      <p id="date-big"></p>
+    </div>
+    <div class="track">
+      <input id="time" type="range" min="0" max="0" step="0.01" value="0" aria-label="Visit">
+      <div id="ticks" class="mono"></div>
+    </div>
+    <div id="controls" class="mono">
+      <span id="mode-note" class="dim" hidden>fast preview (P for photo-real)</span>
+      <button id="tl-btn" hidden title="The same spots on every visit, rendered as a video">time-lapse video</button>
+      <button id="demo-btn" title="A one-minute guided tour of this place (D)">play demo</button>
+      <button id="play">play time-lapse</button>
+      <button id="home" title="Fly to the nearest spot the phone filmed from (F)">back to a filmed view</button>
+      <button id="help" aria-controls="guide" aria-expanded="false" title="How to look around (?)">help</button>
+    </div>
+    <p class="mono dim small" id="caption">Pull back to see the amber cones: one for every frame the phone filmed,
+      drawn where it was filmed. Cyan cones are memory clips.</p>
+  </footer>
+
+  <div class="hud" id="guide" role="dialog" aria-labelledby="guide-title" hidden>
+    <h2 id="guide-title">How to look around</h2>
+    <dl class="mono">
+      <dt>drag</dt><dd>look around</dd>
+      <dt>W A S D</dt><dd>walk (or scroll; on a phone, two fingers)</dd>
+      <dt>timeline</dt><dd>slide between visits, or press play</dd>
+      <dt>memories</dt><dd>click one in the visit card (or its video in 3D) to step into it</dd>
+      <dt>F</dt><dd>back to a filmed view when things look smeared</dd>
+      <dt>P</dt><dd>switch between photo-real and the fast preview</dd>      <dt>D</dt><dd>play a one-minute guided demo of this place</dd>
+    </dl>
+    <button id="guide-ok">Start exploring</button>
+  </div>
+
+
+  <div id="tl-overlay" role="dialog" aria-label="Time-lapse video" hidden>
+    <video id="tl-video" controls playsinline preload="none"></video>
+    <button id="tl-close" class="mono">close (Esc)</button>
+  </div>
+
+  <main id="start" hidden>
+    <header class="start-head">
+      <div class="start-top">
+        <h1>Back in Memories.</h1>
+        <a class="btn quiet" href="/?upload=1">Add a visit</a>
+      </div>
+      <p class="lede">Phone videos of a place, filmed on different visits, rebuilt as one 3D space you can walk
+        through in time.</p>
+    </header>
+    <ul id="cards"></ul>
+    <p class="mono dim small start-foot">Explore a place yourself, or play its demo: a guided tour of about a minute
+      that walks the filmed path, moves through the visits, opens a memory clip and asks the memory search.</p>
+  </main>
+
+  <main id="upload" hidden>
+    <a class="mono back" href="/">all places</a>
+    <header class="up-head">
+      <h1>A new visit.</h1>
+      <p class="lede">One room, filmed on different days. Each video is one walk, and the walks become one place you can move through in time.</p>
+    </header>
+
+    <ol class="how">
+      <li>Choose the video of one walk. It stays on this computer. Nothing is uploaded.</li>
+      <li>Name the place and the time you filmed it. The time is the order of the visits.</li>
+      <li>Add this visit, then bring the next walk of the same room.</li>
+      <li>Save the place file. Copy the videos into captures/ with the names in that file, then build the place.</li>
+    </ol>
+
+    <div class="gate-col">
+      <section class="stage empty" id="stage" tabindex="0" aria-label="Phone video">
+        <span class="gate" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+        <video id="preview" hidden playsinline muted preload="metadata" aria-label="Preview of this visit"></video>
+        <div id="drop-empty">
+          <p>Drop the phone video.</p>
+          <div class="drop-row">
+            <label class="btn file-btn">
+              Choose a video
+              <input id="file" type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.m4v,.webm,.mkv">
+            </label>
+            <p class="mono dim small">mp4, mov, or webm. Click the frame, or drop a file.</p>
+          </div>
+        </div>
+        <p class="veil" id="veil" hidden>Release to use this video.</p>
+        <p class="mono slate" id="file-meta" hidden><span id="meta-when"></span><span id="meta-file"></span></p>
+      </section>
+      <p class="field-error" id="video-error" hidden></p>
+    </div>
+
+    <form id="visit-form" novalidate>
+      <div id="form-errors" class="error-summary" role="alert" tabindex="-1" hidden>
+        <h2 id="error-title">This visit needs a few things.</h2>
+        <ul id="error-list"></ul>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="place-name">Place</label>
+          <input id="place-name" name="place" autocomplete="off" list="known-places" aria-required="true" aria-describedby="place-help">
+          <datalist id="known-places"></datalist>
+          <p class="hint" id="place-help">The room. For example, Student lounge. A name you have used before adds this visit there.</p>
+          <p class="mono dim small" id="place-hint"></p>
+          <p class="field-error" id="place-error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="when-date">Date filmed</label>
+          <input id="when-date" type="date" aria-required="true" aria-describedby="date-help">
+          <p class="hint" id="date-help">The day of this walk.</p>
+          <p class="field-error" id="date-error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="when-time">Time filmed</label>
+          <input id="when-time" type="time" step="60" aria-required="true" aria-describedby="time-help">
+          <p class="hint" id="time-help">Orders the visits.</p>
+          <p class="field-error" id="time-error" hidden></p>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="objects">What is in the room</label>
+        <textarea id="objects" rows="2" aria-describedby="objects-hint"></textarea>
+        <p class="hint" id="objects-hint">Optional. For example: notice board, sofa by the window. Separate things with a comma.</p>
+      </div>
+
+      <div class="actions">
+        <button type="submit" class="btn" id="add-visit">Add this visit</button>
+        <button type="button" class="btn quiet" id="play-toggle" hidden>Play</button>
+        <button type="button" class="btn quiet" id="replace-video" hidden>Choose a different video</button>
+      </div>
+    </form>
+
+    <section id="queue" aria-labelledby="queue-title">
+      <h2 id="queue-title">Visits in this place</h2>
+      <p class="mono dim" id="queue-empty">Nothing here yet. The first walk is the room. Later walks of that room line up here, oldest first.</p>
+      <p class="mono dim" id="queue-note"></p>
+      <ol id="queue-list"></ol>
+      <p class="visually-hidden" id="queue-status" aria-live="polite"></p>
+    </section>
+
+    <div class="up-save" id="save-row" hidden>
+      <button type="button" class="btn" id="save-place">Save the place file</button>
+      <p class="hint" id="save-help">This downloads a place file. It does not send the videos. Copy each video into captures/ using the name written in the file, and put the file at places/&lt;name&gt;/manifest.json.</p>
+      <p class="mono dim small" id="save-note" aria-live="polite"></p>
+    </div>
+    <details class="manifest" id="manifest-details" hidden>
+      <summary class="mono">Show the place file</summary>
+      <pre id="manifest-json" class="mono"></pre>
+    </details>
+  </main>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

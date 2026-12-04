@@ -1,0 +1,15 @@
+{
+  "name": "memories-viewer",
+  "private": true,
+  "type": "module",
+  "description": "Browser viewer for the 4D memory space: Gaussian-splat rooms on a time slider, with video clips anchored in 3D.",
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\""
+  },
+  "dependencies": {
+    "three": "0.187.0",
+    "@sparkjsdev/spark": "2.4.0",
+    "@fontsource-variable/inter": "5.3.0",
+    "@fontsource-variable/jetbrains-mono": "5.3.0"
+  }
+}

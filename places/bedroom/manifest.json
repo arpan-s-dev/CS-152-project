@@ -1,0 +1,30 @@
+{
+  "place": "bedroom",
+  "title": "Bedroom - SceneDiff sample (5 visits)",
+  "target_fps": 10,
+  "captures": [
+    {"id": "v1", "date": "2026-09-06", "video": "../../captures/samples/bedroom/bedroom_1.MOV",
+     "note": "visit 1 (demo date: SceneDiff videos have no dates)",
+     "objects": ["closed blinds", "black jacket", "floor lamp", "water bottles"]},
+    {"id": "v2", "date": "2026-09-20", "video": "../../captures/samples/bedroom/bedroom_2.MOV",
+     "note": "visit 2 (demo date)", "objects": ["closed blinds", "grey shirt", "floor lamp", "water bottles"]},
+    {"id": "v3", "date": "2026-10-04", "video": "../../captures/samples/bedroom/bedroom_3.MOV",
+     "note": "visit 3 (demo date)", "objects": ["open blinds", "plaid shirt", "floor lamp", "water bottles"]},
+    {"id": "v4", "date": "2026-10-18", "video": "../../captures/samples/bedroom/bedroom_4.MOV",
+     "note": "visit 4 (demo date)", "objects": ["open blinds", "plaid shirt", "grey shirt", "water bottles"]},
+    {"id": "v5", "date": "2026-11-01", "video": "../../captures/samples/bedroom/bedroom_5.MOV",
+     "note": "visit 5 (demo date)", "objects": ["open blinds", "plaid shirt", "water bottles"]}
+  ],
+  "clips": [
+    {"id": "jacket_floor", "capture": "v1", "start": 8.5, "end": 12.0, "title": "Black jacket left on the floor",
+     "tags": ["black jacket", "floor", "clothes"]},
+    {"id": "blinds_closed", "capture": "v2", "start": 3.5, "end": 7.0, "title": "Blinds closed, grey shirt on the bed",
+     "tags": ["closed blinds", "grey shirt", "bed", "clothes"]},
+    {"id": "blinds_open", "capture": "v3", "start": 4.5, "end": 8.0, "title": "Blinds open, plaid shirt on the bed",
+     "tags": ["open blinds", "plaid shirt", "bed", "clothes"]},
+    {"id": "two_shirts", "capture": "v4", "start": 3.5, "end": 7.0, "title": "Plaid and grey shirts on the bed",
+     "tags": ["plaid shirt", "grey shirt", "bed", "clothes"]},
+    {"id": "plaid_again", "capture": "v5", "start": 3.0, "end": 7.0, "title": "Plaid shirt still on the bed",
+     "tags": ["plaid shirt", "bed", "clothes"]}
+  ]
+}

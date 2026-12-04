@@ -1,0 +1,61 @@
+{
+ "place": "lounge_dec1",
+ "title": "Student lounge, three walks on Dec 1",
+ "target_fps": 5,
+ "poses": "sfm",
+ "splat_steps": 30000,
+ "captures": [
+  {
+   "id": "v1",
+   "when": "2026-12-01T16:22",
+   "video": "../../captures/room_E_scout.mp4",
+   "focal": 0.6882,
+   "note": "Room Scout walk at 4:22 PM, main lens",
+   "objects": [
+    "daylight outside",
+    "safety jackets",
+    "wet floor sign",
+    "blue column",
+    "vending machine",
+    "notice board",
+    "coat rack",
+    "tables"
+   ]
+  },
+  {
+   "id": "v2",
+   "when": "2026-12-01T19:08",
+   "video": "../../captures/room_F_scout.mp4",
+   "focal": 0.6866,
+   "note": "Room Scout walk at 7:08 PM, main lens",
+   "objects": [
+    "daylight outside",
+    "safety jackets",
+    "wet floor sign",
+    "blue column",
+    "vending machine",
+    "notice board",
+    "coat rack",
+    "tables"
+   ]
+  },
+  {
+   "id": "v3",
+   "when": "2026-12-01T19:42",
+   "video": "../../captures/room_G_scout.mp4",
+   "focal": 0.6866,
+   "note": "Room Scout walk at 7:42 PM, main lens",
+   "objects": [
+    "daylight outside",
+    "safety jackets",
+    "wet floor sign",
+    "blue column",
+    "vending machine",
+    "notice board",
+    "coat rack",
+    "tables"
+   ]
+  }
+ ],
+ "clips": []
+}

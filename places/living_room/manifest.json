@@ -1,0 +1,25 @@
+{
+  "place": "living_room",
+  "title": "Living room - SceneDiff sample (2 visits)",
+  "target_fps": 10,
+  "captures": [
+    {"id": "v1", "date": "2026-10-10", "video": "../../captures/samples/living_room/living_room_21.MOV",
+     "note": "visit 1, 4K 60 fps (demo date: SceneDiff videos have no dates)",
+     "objects": ["moving boxes", "backpack on the boxes", "round table", "white chairs", "long table", "flowers",
+                 "striped gift bag", "saucer chair", "floor lamp"]},
+    {"id": "v2", "date": "2026-10-24", "video": "../../captures/samples/living_room/living_room_22.MOV",
+     "note": "visit 2, 1080p 30 fps (demo date)",
+     "objects": ["moving boxes", "backpack on a chair", "round table", "white chairs", "long table", "flowers",
+                 "striped gift bag", "saucer chair", "floor lamp"]}
+  ],
+  "clips": [
+    {"id": "backpack_boxes", "capture": "v1", "start": 0.0, "end": 2.5, "title": "Backpack on top of the moving boxes",
+     "tags": ["backpack", "moving boxes", "round table"]},
+    {"id": "balcony_corner", "capture": "v1", "start": 4.5, "end": 8.0, "title": "Saucer chair and plant by the balcony door",
+     "tags": ["saucer chair", "plant", "balcony"]},
+    {"id": "table_set", "capture": "v2", "start": 4.5, "end": 7.5, "title": "Long table with flowers and a gift bag",
+     "tags": ["long table", "flowers", "striped gift bag"]},
+    {"id": "backpack_chair", "capture": "v2", "start": 10.5, "end": 12.7, "title": "Backpack moved onto a white chair",
+     "tags": ["backpack", "white chairs", "round table"]}
+  ]
+}

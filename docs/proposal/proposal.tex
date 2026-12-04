@@ -1,0 +1,207 @@
+% CS-152 project proposal - NeurIPS 2026 style.
+% On Overleaf: open the "Formatting Instructions for NeurIPS 2026" template, then upload this file into it
+% (keep the template's neurips_2026.sty). The [preprint] option prints the author
+% names; the template's default (submission) mode would hide them.
+% Locally (no neurips_2026.sty): a close look-alike layout is used automatically.
+\documentclass{article}
+
+\PassOptionsToPackage{numbers,compress}{natbib}
+\newif\ifneurips
+\IfFileExists{neurips_2026.sty}{\neuripstrue}{\neuripsfalse}
+\ifneurips
+  \usepackage[preprint]{neurips_2026}
+\else
+  \usepackage[letterpaper,textwidth=5.5in,textheight=9in,top=1in,headsep=0in,headheight=0in]{geometry}
+  \usepackage{natbib}
+  \usepackage{times}
+  \makeatletter
+  \renewcommand{\@maketitle}{%
+    \vbox{\hsize\textwidth\linewidth\hsize
+      \hrule height 4pt \vskip 0.22in
+      \centering{\LARGE\bfseries\@title\par}
+      \vskip 0.22in \hrule height 1pt \vskip 0.25in
+      {\centering\@author\par}}\vskip 0.2in}
+  \renewenvironment{abstract}{\centerline{\large\bfseries Abstract}\vspace{0.4ex}%
+    \begin{quote}}{\end{quote}}
+  \makeatother
+  \newcommand{\And}{\quad}
+\fi
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{amsfonts}
+\usepackage{microtype}
+\usepackage{xcolor}
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=blue!50!black,urlcolor=blue!50!black}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{4pt}
+\renewcommand{\bibsection}{\subsection*{References}}
+
+\title{Back in Memories: Revisiting Places That Are Gone}
+
+\author{%
+  \textbf{Arpanjeet Singh}\\
+  Department of Computer Science, San Jos{\'e} State University\\
+  CS-152 Programming Paradigms\\
+  \texttt{arpanjeet.singh@sjsu.edu}
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A place can change or be lost: furniture moves, a home is sold. Back in Memories keeps each visit so a person can
+walk through it again. From phone videos of an indoor place on several visits, it builds
+one photo-real 3D scene per visit in a shared space, with a slider between visits, memory clips placed where they
+were filmed, and Prolog questions about what changed. Each part uses the paradigm that fits it. The pipeline is a
+functional core with an imperative shell, the search is a set of Prolog relations, and the viewer state is a pure
+function of the slider. An object-oriented version of one component is a measured contrast. I evaluate the
+paradigms with code metrics and property-based tests, and the product with an image-quality score. The prototype
+ran on 7 indoor places and 24 visits; the five SceneDiff rooms scored 27.7 to 36.2\,dB.
+\end{abstract}
+
+\section{Product and goal}
+\label{sec:intro}
+A place that matters to a person rarely stays the same. Furniture moves, a room is cleared out, a home is sold, and
+the place as it was is gone. Photos keep a few views of it; Back in Memories keeps the whole place, one visit at a
+time, so a person can walk through it again. A person films any indoor place with a phone on several visits. The
+app rebuilds each visit as one 3D scene in a shared space, adds a slider between visits, places memory clips where
+they were filmed, and answers Prolog questions about what changed. Current 3D methods capture one moment of a
+place~\citep{kerbl2023gaussian,lin2025da3}; my app keeps every visit and the memories in it. It has been run on 7
+indoor places. The course goal is to give each part the paradigm that fits it best and to justify the choice
+(CLO~8). Existing tools do the vision work: DA3-Streaming (the long-video mode of Depth Anything
+3~\citep{lin2025da3}), COLMAP~\citep{schonberger2016sfm}, gsplat~\citep{ye2025gsplat}, three.js, and Spark. My work
+is the functional pipeline, the Prolog search, the functional viewer state, the OOP contrast, and the tests.
+
+\section{Design: one paradigm per part}
+\label{sec:design}
+\textbf{Pipeline (functional).} The pipeline is a functional core with an imperative shell: a left fold over stages
+that run tools and write files. The build record is immutable, and a stage that updates it returns a new one. Each
+stage returns a Result (an Either type), so the first error stops the fold as a value, and a hash of the inputs
+caches every stage except \texttt{preview} and \texttt{export}. The pure parts are \texttt{fp.py} (apart from the logging and timing in \texttt{run\_steps}), \texttt{frames.py},
+\texttt{facts.py}, \texttt{questions.py}, and \texttt{state.js}. The stages pick sharp frames lazily, place all visits in one 3D space, refine every camera and lens together,
+train one 3D scene per visit, and export the viewer files. Table~\ref{tab:paradigms} lists the paradigm of every
+part.
+
+\textbf{Memory search (logic).} In this prototype, I label by hand the objects visible on each visit, and the
+pipeline turns the labels into SWI-Prolog~\citep{wielemaker2012swi} facts such as \texttt{seen(v2, black\_wok)}.
+Section~\ref{sec:concerns} is the requirement that replaces those notes. The
+regex rules in \texttt{questions.py} map a typed question to one of 8 query types: changes, as of, first seen, last
+seen, history, timeline, person, and, as the fallback, word search. It is neither natural-language AI nor a new language. Unification binds the
+unknowns, and backtracking returns every answer, as here on the kitchen facts:\par
+{\footnotesize
+\begin{verbatim}
+?- change(black_wok, appeared, Visit).     % Visit = v2 ; Visit = v5
+?- difference(v1, v5, added, Thing).       % Thing = black_wok ; Thing = white_pot
+\end{verbatim}
+}
+
+\begin{table}[!h]
+\centering\footnotesize
+\caption{The paradigm of each part and why it fits.}
+\label{tab:paradigms}
+\begin{tabular}{@{}p{2.1cm}p{2.0cm}>{\raggedright\arraybackslash}p{8.9cm}@{}}
+\toprule
+Part & Paradigm & Why it fits \\ \midrule
+Pipeline & Functional & A lazy frame stream keeps making frames apart from choosing them~\citep{hughes1989why}; a fold
+over \texttt{Build$\to$Result} makes errors values. \\
+Memory search & Logic (Prolog) & ``Appeared'' and ``as of'' are relations; backtracking finds every answer. \\
+Viewer state & Functional JS & One pure reducer for all UI changes; the view is a pure function of the slider. \\
+Edges & OOP, imperative & three.js, Spark, processes and files own state, so they stay out of the pure parts. \\
+Contrast & OOP, imperative & The same keyframe selector as a stateful class and as a loop (Section~\ref{sec:eval}). \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\section{Concerns and requirements}
+\label{sec:concerns}
+``What changed'' is answered today from objects I type into each visit. That is a lookup of my own notes, so it is
+the part a reader can dismiss as unoriginal. The change has to come from the footage. Three requirements do that.
+The first two already have a pure core (\texttt{objects.py}) and a detector script that is not yet a pipeline stage.
+The third is not built.
+
+\textbf{Label objects with a model.} A small open-vocabulary detector~\citep{liu2024grounding} names objects in the
+frames. Each box is placed in the shared space with that frame's camera and the depth of the reconstructed points
+inside the box. Detections of one label that land together are one object. The hand labels stay as the score against
+the model, not as the input the search reads.
+
+\textbf{Read the object difference on each render approximation.} A visit is not the room. It is two approximations
+of it, the fast point cloud and the photo-real splat, in one space. Objects are compared across visits on one
+approximation at a time: the fast model with the fast model, the splat with the splat. An object is missing or new
+only at a spot both visits filmed. A disagreement between the two approximations of the \emph{same} visit is
+uncertainty, not a new object. A smear, a floater, or a gap in coverage is not a change.
+
+\textbf{A very small model finds the difference; a large model explains it.} Paired renders of one viewpoint go to a
+checker smaller than the detector. It returns only the regions and labels that differ. A large language model then
+sees that short record, not the room, and writes the sentence a person reads. It does not decide the facts, and it
+does not scan every frame.
+
+Three concerns cut across the three requirements. \emph{Separation:} detection, placement, comparison, and wording
+are different stages. Prolog still owns ``appeared'' and ``missing,'' and the language model cannot add a fact.
+\emph{Approximation:} a render is not the room, so coverage gates every event, and the two approximations of one
+visit are never compared as if they were two days. \emph{Cost:} the checker runs on the 8\,GB laptop; the language
+model sees a few crops.
+
+\section{Evaluation, preliminary results, and plan}
+\label{sec:eval}
+\textbf{Paradigm comparison (the core of the evaluation).} I solve one problem, keyframe selection, as a functional
+generator, an object-oriented class, and an imperative loop. I compare lines of code, points of mutable state,
+defects found by tests, tests each version needs, and documented bugs. So far, the functional version had 5 lines and no mutable state, the class 22
+lines and 4 mutable fields, and the loop 16 lines and 5 reassigned variables. The repository has 2
+Hypothesis tests~\citep{claessen2000quickcheck,maciver2019hypothesis} on the functional version, 1 test that the loop
+matches it, and 1 test showing that the class leaks state between videos through its shared default list. The
+class also drops the last frame if a caller forgets \texttt{finish()}. This covers the course outcomes: classify
+paradigms, solve one problem in several, and justify the best fit (CLO~8).
+
+\textbf{Product.} I score image quality with PSNR, a decibel score of how closely a render matches the real photo
+(higher is better), on frames left out of training. SceneDiff~\citep{wu2025scenediff} gave five rooms with
+18 visits: an office desk (4), a kitchen (5), a bedroom (5), a living room (2), and a second bedroom (2).
+ARKitScenes~\citep{baruch2021arkitscenes} gave one bedroom scanned 3 times in one session, and I filmed a student
+lounge on 3 visits. In total, the prototype processed 7 places, 24 visits, and 4,182 frames on an 8\,GB laptop GPU.
+The SceneDiff rooms scored 27.7 to 36.2\,dB. This range excludes the ARKitScenes bedroom (20.3 to 23.4\,dB) and my
+lounge (15.3 to 22.9\,dB), where two lenses in a large, glossy room weakened alignment. All 89 tests passed (49
+Python, 20 Prolog, 20 JavaScript).
+
+\textbf{Plan.} I will film my own room on several visits, with one lens and a full loop past every wall, finish the
+comparison, and write the report. \textbf{Risks and future work.} A spot filmed on one visit only looks blurred on
+the others, and moving people leave ghosts. Section~\ref{sec:concerns} is the next piece of the product: a small
+detector names the objects, visit renders are compared only where both filmed the spot, and a language model
+explains the difference the small checker found. Later, the same
+app could keep weddings, venues, and other events, filmed on several guests' phones.
+
+\footnotesize
+\setlength{\bibsep}{1pt}
+\begin{thebibliography}{10}
+\bibitem{kerbl2023gaussian}
+B.~Kerbl et~al. 3D Gaussian splatting for real-time radiance field rendering. \emph{ACM TOG}, 42(4), 2023.
+\bibitem{lin2025da3}
+H.~Lin et~al. Depth Anything 3: Recovering the visual space from any views. \emph{ICLR}, 2026. arXiv:2511.10647.
+\bibitem{schonberger2016sfm}
+J.~L. Sch{\"o}nberger, J.-M. Frahm. Structure-from-motion revisited. \emph{CVPR}, pp.~4104-4113, 2016.
+\bibitem{ye2025gsplat}
+V.~Ye, R.~Li, J.~Kerr, et~al. gsplat: An open-source library for Gaussian splatting. \emph{JMLR}, 26(34):1-17, 2025.
+\bibitem{wu2025scenediff}
+Y.~Wu et~al. SceneDiff: A benchmark and method for multiview object change detection. \emph{ECCV}, 2026. arXiv:2512.16908.
+\bibitem{baruch2021arkitscenes}
+G.~Baruch et~al. ARKitScenes: A diverse real-world dataset for 3D indoor scene understanding
+using mobile RGB-D data. \emph{NeurIPS Datasets and Benchmarks}, 2021.
+\bibitem{wielemaker2012swi}
+J.~Wielemaker, T.~Schrijvers, M.~Triska, T.~Lager. SWI-Prolog. \emph{TPLP}, 12(1-2):67-96, 2012.
+\bibitem{hughes1989why}
+J.~Hughes. Why functional programming matters. \emph{The Computer Journal}, 32(2):98-107, 1989.
+\bibitem{claessen2000quickcheck}
+K.~Claessen, J.~Hughes. QuickCheck: A lightweight tool for random testing of Haskell programs. \emph{ICFP},
+pp.~268-279, 2000.
+\bibitem{maciver2019hypothesis}
+D.~R. MacIver, Z.~Hatfield-Dodds, et~al. Hypothesis: A new approach to property-based testing. \emph{JOSS},
+4(43):1891, 2019.
+\bibitem{liu2024grounding}
+S.~Liu, Z.~Zeng, T.~Ren, et~al. Grounding DINO: marrying DINO with grounded pre-training for open-set object
+detection. \emph{ECCV}, 2024.
+\end{thebibliography}
+
+\end{document}
