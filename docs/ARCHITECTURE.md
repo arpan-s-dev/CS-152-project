@@ -1,111 +1,127 @@
 # Architecture
 
-Phone videos of one place, filmed on different visits, become one shared 3D space. A browser walks that space, slides through time, plays a clip where it was filmed, and asks what changed. Measurements behind each choice are in [APPROACH.md](APPROACH.md).
+Back in Memories turns phone videos of one indoor place, filmed on several visits, into one photo-real Gaussian splat per visit, all in one shared space. A browser walks that space, slides through time, opens a clip where it was filmed, and asks what changed. Measurements are in [APPROACH.md](APPROACH.md).
 
-## System
+## Four parts
 
 ```mermaid
-flowchart LR
-  subgraph capture [Capture]
-    VID[Phone videos]
-    MAN[places / manifest.json]
+flowchart TB
+  subgraph capture [1. Capture]
+    PH[Any phone video]
+    APP[Kotlin + ARCore<br/>marks weak spots while filming]
   end
 
-  subgraph core [Functional core]
-    FR[frames.py<br/>sharpest keyframe]
-    GEO[geometry.py splat.py<br/>poses and splats]
-    Q[questions.py<br/>English to JSON]
-    FP[fp.py<br/>Result fold]
+  subgraph pipeline [2. Pipeline — nine memoised stages]
+    EX[extract<br/>sharpest frame per window]
+    FA[fast<br/>DA3 shared space]
+    PR[preview]
+    MA[match<br/>COLMAP SIFT]
+    RE[refine<br/>bundle adjustment]
+    SP[split<br/>one scene per visit]
+    TR[train<br/>gsplat]
+    AN[anchor<br/>place separate clips]
+    OUT[export<br/>.splat scene.json facts]
+    EX --> FA --> PR --> MA --> RE --> SP --> TR --> AN --> OUT
   end
 
-  subgraph shell [Imperative shell]
-    FX[effects.py<br/>ffmpeg COLMAP gsplat files]
-    ST[stages.py<br/>nine memoised stages]
+  subgraph server [3. Server]
+    HTTP[http.server<br/>files and range requests]
+    ASK["/api/ask"]
   end
 
-  subgraph products [Viewer data]
-    SPL[".splat per visit"]
-    SCN[scene.json]
-    FACTS[Prolog facts]
+  subgraph viewer [4. Viewer and search]
+    UI[three.js + Spark<br/>pure reducer]
+    PL[SWI-Prolog<br/>change next_capture as_of]
   end
 
-  subgraph runtime [Runtime]
-    SRV[server.py<br/>static and /api]
-    VIEW[viewer<br/>three.js and Spark]
-    PL[SWI-Prolog<br/>memories.pl]
-  end
-
-  VID --> FR
-  MAN --> ST
-  FR --> ST
-  GEO --> ST
-  FP --> ST
-  ST --> FX
-  FX --> ST
-  ST --> SPL
-  ST --> SCN
-  ST --> FACTS
-  SPL --> SRV
-  SCN --> SRV
-  FACTS --> PL
-  SRV --> VIEW
-  VIEW -->|question| Q
-  Q --> SRV
-  SRV --> PL
-  PL --> VIEW
+  PH --> EX
+  APP -->|video only| EX
+  OUT --> HTTP --> UI
+  UI --> ASK --> PL
+  PL --> UI
 ```
 
-The pipeline is a fold. `memories/pipeline.py` lists nine stages. `fp.run_steps` runs them in order. Each stage is `Build -> Result[Build]`. The first `Err` stops the fold and names the stage that failed. `Build` is a frozen record. GPU tools, files, and the COLMAP database stay in `effects.py`, which returns `Result` values so the core never sees an exception.
+The Android app tracks the phone and shows parts of the room that are missing or weakly covered. Its coordinates are not used in the build. Only the video is.
 
-## Stages
+A place is `places/<place>/manifest.json`: visits, videos, dates, target frame rate, pose mode (`"da3"` or `"sfm"`), labelled objects, and clips.
 
-| Stage | Module | What it writes |
-|---|---|---|
-| `extract` | `frames.py` | Sharpest frame in each `1/fps` window, long side 1920 px |
-| `fast` | DA3-Streaming via `effects.py` | One shared camera path and a point cloud per visit |
-| `preview` | `scene.py` | Viewer files so the point cloud is usable before training |
-| `match` | COLMAP SIFT | Features and pairs: time neighbours, nearby views, and cross-visit views |
-| `refine` | COLMAP bundle adjustment | One lens per visit and a pose for every kept frame, all in one model |
-| `split` | `colmap_io.py` | One scene per visit, still the same coordinate frame |
-| `train` | gsplat | One Gaussian splat per visit, half resolution, pose optimisation |
-| `anchor` | COLMAP `image_registrator` | Separately filmed clips placed in the room |
-| `export` | `splat.py`, `facts.py` | `.splat`, clip video, `scene.json`, Prolog facts |
+## Pipeline as a fold
 
-Each stage is wrapped by `memoised`. The stamp is a hash of that stage's inputs chained to the previous stage's hash. A label or clip edit re-runs only `anchor` and `export`.
+A build is an immutable record (`Build` in `memories/stages.py`). Each stage is `Build -> Result[Build]`, and a `Result` is `Ok` or `Err` (`memories/fp.py`). `run_steps` is a reduce over the nine stages in `memories/pipeline.py`. The first `Err` passes through untouched, so the run stops at the stage that failed and the message names that stage.
 
-DA3 puts every visit in one space in a few minutes. That pose guess is not accurate enough to train on (about 17–21 dB). COLMAP then refines every visit together, using pairs that cross visits, and gsplat trains one splat per visit (about 31–36 dB on the kitchen sample). The export applies one similarity transform so the browser frame matches the COLMAP frame, and it drops floaters only when that visit's held-out frames lose at most 0.3 dB.
+`memoised` wraps every stage. The key is a hash chain of that stage's inputs and settings plus the previous stage's hash. A re-run skips every stage whose inputs did not change. Editing labels or clips re-runs `anchor` and `export` only.
 
-A manifest can set `"poses": "sfm"`. The student lounge does. That path builds cameras from the matches instead of starting from DA3 poses. Later visits can also be registered into a finished model with the earlier cameras held fixed (`scout/`, used for the Dec 1 lounge walks). The default for every other place is `"da3"`.
+Side effects live in `memories/effects.py`: starting COLMAP or gsplat, writing files, reading the database. Each call returns a `Result`, so the functional core never sees an exception.
 
-## Runtime
+| Stage | What it does |
+|---|---|
+| `extract` | Sharpest frame in each `1/fps` window. A generator scores frames by Laplacian variance. Memory stays flat for any video length. Long side 1920 px |
+| `fast` | Depth Anything 3, streaming, all visits in one run, so they share one coordinate frame. Point cloud per visit |
+| `preview` | Viewer files so the point cloud is usable before training |
+| `match` | COLMAP SIFT, one camera per visit. Pairs are time neighbours, nearby views, and views from other visits. In `"sfm"` mode, `match_gpu.py` scores pairs on the GPU and SIFT uses a lower contrast threshold so plain walls still produce points |
+| `refine` | Bundle adjustment of every visit together: lens, distortion, and pose. `"sfm"` builds the cameras from the matches instead of starting from DA3 poses |
+| `split` | One scene per visit, still the same frame |
+| `train` | One Gaussian splat per visit. Half resolution, pose optimisation. The lounge uses 30,000 steps |
+| `anchor` | A clip cut from the walk uses its middle keyframe's pose. A separately filmed clip is registered with COLMAP `image_registrator` |
+| `export` | `.splat` at 32 bytes per Gaussian, clip video with metadata stripped, `scene.json` (dates, cameras, clips, objects), Prolog `seen/2` and `capture/3` |
 
-`python -m memories serve` starts `ThreadingHTTPServer`. Routing is a function, `(method, path, query, headers) -> Response`. The handler class only writes that response.
+## Data flow
+
+Frames are chosen lazily: `pick_sharpest` is `groupby` + `max` over an iterator (`memories/frames.py`).
+
+Camera positions come from Depth Anything 3 followed by COLMAP refinement (`"da3"`, the default) or from COLMAP SIFT matching and the incremental mapper (`"sfm"`). gsplat then trains one scene per visit, starting from the SfM points. A similarity transform in `memories/geometry.py` moves each splat into the viewer frame. Composition and inverse of that transform are property-tested.
+
+The export writes `scene.json` and the Prolog facts from the same record, so the viewer and the search cannot disagree about which visit exists.
+
+## Joining visits that were filmed differently
+
+The first lounge capture was three quick walks, each looking one way, filmed with two lenses in a large, plain, glossy room. Depth Anything 3's poses were far enough off that COLMAP rejected most matches. The walks barely joined. The worst walk scored 15.3 dB. The three walks sat at 22.9 / 15.3 / 22.2 dB.
+
+The fix has two parts.
+
+1. The lounge manifest sets `"poses": "sfm"`. Matches are scored on the GPU, and SIFT is allowed a lower contrast threshold so plain walls still yield points. Cameras are solved from those matches instead of being pulled toward DA3's guess.
+2. A careful second visit that scanned every wall from many angles acts as a bridge. It shares points with every quick walk.
+
+Together they placed **1,901 of 1,990** frames in one model. The same three walks then scored **28.6 / 22.1 / 27.6 dB**, about 6 dB higher per walk, with longer training (30,000 steps instead of 7,000). Later walks that were registered into that finished model still contained cameras that jumped between neighbouring frames. `walk_keep` drops a frame unless it sits in a run of linked frames (at most 0.08 rooms and 35 degrees per frame, at least 8 frames). That check alone lifted one walk from 18.0 to 21.1 dB.
+
+The Kotlin app is the safeguard for the next capture: it shows weak spots while filming, so the bridge does not have to be discovered after the fact.
+
+## Floaters and object counts
+
+Floaters are Gaussians that are invisible from the training views and visible from a new angle. Three rules remove them: haze (opacity under 2%), needles (more than 10 times longer than wide, and longer than 1% of the room), and strays (more than two room-widths from every camera). `splat.choose_rules` keeps a rule only while held-out PSNR on that visit stays within 0.3 dB. If the measurement fails, nothing is removed. The same fixed thresholds were not safe on every sample. On one desk visit they cost about 15 dB, because distant walls were treated as strays.
+
+Object counting is a pure core in `memories/objects.py` plus `memories/tools/detect_frames.py` and `count_objects.py`. It is not one of the nine build stages yet. Grounding DINO Tiny draws boxes for a word list. The box threshold is 0.35. Twenty renders per visit are the views that get counted. Each box is placed at the depth of the surface inside it. For see-through objects such as a chair frame, a low percentile of the depths is used so the box lands on the nearest surface instead of the wall behind it. Boxes with the same name that land within 0.05 of the room size, in at least two views, merge into one object. A chair seen in ten views counts once.
+
+On two lounge visits that count produced 6 then 7 chairs, 4 tables, 2 refrigerators, 1 sofa, and 0 vending machines. The vending machine is never detected, so automatic "what changed" is not reliable yet. The questions the viewer asks still read the hand labels in the manifest. Prolog owns appeared and missing. A detector cannot add a fact by itself, and a typed question cannot become Prolog code.
+
+## Server, search, viewer
+
+`python -m memories serve` starts `ThreadingHTTPServer`. Routing is `(method, path, query, headers) -> Response`. The handler class only writes that response.
 
 | Route | Role |
 |---|---|
-| `/`, `/src/*`, `/style.css` | Viewer, plain ES modules, no build step |
-| `/data/<place>/*` | That place's `viewer_data`, including byte ranges for video |
+| `/`, `/src/*`, `/style.css` | Viewer. Plain ES modules, no build step |
+| `/data/<place>/*` | That place's `viewer_data`, with byte ranges so video can seek |
 | `/api/places` | One card per built place |
 | `/api/ask?place=&q=` | English question, then Prolog |
 | `/api/changes?place=` | Saved object-count report, when one exists |
 
-`questions.py` turns a sentence into a small JSON record (`changes`, `first_seen`, `as_of`, `search`, …). `search.py` sends that JSON to SWI-Prolog. `prolog/api.pl` reads the request as data and asserts facts term by term. User text never becomes Prolog source.
+`questions.py` maps a sentence to a JSON record (`changes`, `first_seen`, `as_of`, `search`, and the rest). `prolog/api.pl` reads that JSON as data and asserts facts term by term. `prolog/memories.pl` states `change/3`, `next_capture/2`, and `as_of/2`. "Appeared" is negation as failure (`\+`). Backtracking returns every answer.
 
-`prolog/memories.pl` states the relations: next visit, as-of a date, appeared, disappeared, clip search. Prolog does the search.
-
-The viewer splits the same way. `viewer/src/state.js` is pure: blend weights for the time slider, which clips belong to the current visit, demo steps, coverage ("was this spot filmed?"). `viewer/src/main.js` owns the three.js and Spark scene and dispatches actions into that reducer. Spark renders the `.splat` files. Neighbouring visits cross-fade, so the time slider is a time-lapse of the room.
+`viewer/src/state.js` is pure. Blend weights are a function of the slider. Clips, demo steps, and coverage ("was this spot filmed?") are functions of the scene and the camera. `main.js` owns the three.js and Spark objects and dispatches actions. A reducer step returns a new state, such as `{...s, t: a.t}`. Neighbouring visits cross-fade, so the slider is a time-lapse of the room.
 
 ## Where each paradigm sits
 
-| Piece | Paradigm | Why |
+| Part | Language and paradigm | Why this one |
 |---|---|---|
-| Keyframes, geometry, splat maths, question parser | Functional | Same input, same output. Streams stay lazy. Hypothesis checks the geometry laws. |
-| Pipeline fold and `Result` | Functional core | Failure is a value. The first error stops the fold. |
-| `effects.py`, COLMAP, gsplat, ffmpeg | Imperative shell | Processes, files, and the GPU do not belong in the core. |
-| Prolog memory search | Logic | "Appeared" and "as of this day" are relations. The request is JSON, so questions cannot inject goals. |
-| `state.js` / `main.js` | Pure reducer, imperative shell | The 4D behaviour is tested without a browser. three.js owns the GPU objects. |
-| `contrast/keyframes_oop.py` | OOP, on purpose | The same selector as a class, with a mutable default. It shows the leak the pure version cannot have. |
+| Frame selection | Python, functional and lazy | `pick_sharpest` is `groupby` + `max` over an iterator |
+| Geometry and splat maths | Python and NumPy, pure functions | One similarity transform moves a visit into the shared space. Composition and inverse are property-tested |
+| Pipeline | Functional core, imperative shell | Frozen records, `Result`, `run_steps`, `memoised`, `attempt` |
+| Memory search | SWI-Prolog, logic | The relations are the specification. Prolog does the search |
+| Viewer | JavaScript, pure reducer and imperative shell | UI state is tested without a browser. three.js owns the GPU objects |
+| Capture guide | Kotlin, ARCore | The phone's tracking is object state, and it belongs on the device |
+| Contrast example | Python, imperative and OOP | `contrast/keyframes_oop.py` is the same selector as a class. A mutable default list leaks. The pure version cannot have that bug |
 
-## What is not this pipeline
+## Tests
 
-`android/`, `link/`, `scout/`, and `roomscout.cmd` are Room Scout, a capture app and its registration helpers. They stay in the repo. Their tests are separate from `scripts/test.sh`. Object detection in `memories/objects.py` and `memories/tools/detect_frames.py` is a pure core plus a Grounding DINO script. It is not a pipeline stage yet. [APPROACH.md](APPROACH.md) section 7 is the plan that would replace hand-written object labels.
+51 pytest functions, including Hypothesis checks for frame selection, transform laws, `Result` monad laws, and see-through placement. 20 plunit tests for change, first-seen, and as-of. 34 `node:test` tests for the reducer, blend weights, and uploads. `scripts/test.sh` runs all three. The kitchen manifest is the end-to-end build.
